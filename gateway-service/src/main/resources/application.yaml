@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: GATEWAY-SERVICE
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: order-service-route
+              uri: lb://ORDER-SERVICE
+              predicates:
+                - Path=/orders/**
+              filters:
+                - JwtAuth
+                - name: CircuitBreaker
+                  args:
+                    name: order-breaker-fallback
+                    fallbackUri: forward:/fallback/order
+
+            - id: payment-service-route
+              uri: lb://PAYMENT-SERVICE
+              predicates:
+                - Path=/payments/**
+              filters:
+                - JwtAuth
+                - name: CircuitBreaker
+                  args:
+                    name: payment-breaker-fallback
+                    fallbackUri: forward:/fallback/payment
+
+            - id: user-service-route
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/**
+              filters:
+                - JwtAuth
+                - name: CircuitBreaker
+                  args:
+                    name: user-breaker-fallback
+                    fallbackUri: forward:/fallback/user
+
+            - id: identity-service-route
+              uri: lb://IDENTITY-SERVICE
+              predicates:
+                - Path=/auth/**
+              filters:
+                - JwtAuth
+                - name: CircuitBreaker
+                  args:
+                    name: identity-breaker-fallback
+                    fallbackUri: forward:/fallback/identity
+
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+
+server:
+  port: 9090
+
+resilience4j:
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 5s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Use "*" during local development to expose all endpoints
+        include: "*"
+  endpoint:
+    health:
+      # Shows full details (like disk space & Eureka status) instead of just {"status":"UP"}
+      show-details: always
